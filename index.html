@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Suivi d'études · متابعة الدراسة</title>
+<meta name="claude:search" content="Application de suivi des révisions: matières, leçons, quatre tâches par leçon (cours, exercices, examens, révision générale), plan de révision, minuteur Pomodoro et statistiques. Bilingue français et arabe, thème violet et bordeaux. Study progress tracker, planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a1d6e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suivi">
+<style>
+:root{--bg:#f6f0f8;--card:#fff;--tx:#2a1033;--mut:#7b6785;--p:#6a2c91;--b:#8e1b3f;--line:#e6d9ec;--g:linear-gradient(135deg,#6a2c91,#8e1b3f);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#190b22;--card:#27122f;--tx:#f3e8f7;--mut:#b49bc0;--line:#40204a}}
+:root[data-theme="dark"]{--bg:#190b22;--card:#27122f;--tx:#f3e8f7;--mut:#b49bc0;--line:#40204a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;padding-bottom:84px}
+header{background:var(--g);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+header h1{font-size:18px;margin:0;flex:1}
+button,input,select{font:inherit;color:inherit}
+.hb{background:rgba(255,255,255,.2);border:0;color:#fff;padding:7px 12px;border-radius:10px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hero{background:var(--g);color:#fff;border:0}
+.big{font-size:40px;font-weight:700}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}
+.hero .bar{background:rgba(255,255,255,.3)}
+.bar i{display:block;height:100%;background:var(--g);border-radius:9px}
+.hero .bar i{background:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut);font-size:13px}
+.btn{background:var(--g);color:#fff;border:0;padding:10px 16px;border-radius:12px;cursor:pointer}
+.btn.o{background:transparent;color:var(--p);border:1px solid var(--p)}
+.x{background:none;border:0;color:var(--b);cursor:pointer;font-size:18px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;min-width:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;background:none;border:0;padding:10px 2px;font-size:12px;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--p);font-weight:700}
+nav span{display:block;font-size:20px}
+.task{display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;padding:6px 10px;border:1px solid var(--line);border-radius:20px;font-size:13px;cursor:pointer;user-select:none}
+.task.d{background:var(--g);color:#fff;border-color:transparent}
+.lesson{padding:10px 0;border-top:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.timer{font-size:64px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;margin:10px 0}
+.chart{display:flex;align-items:flex-end;gap:6px;height:110px}
+.chart div{flex:1;background:var(--g);border-radius:6px 6px 0 0;min-height:3px}
+.hide{display:none}
+h2{font-size:16px;margin:4px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl"></h1>
+  <button class="hb" id="lg"></button>
+  <button class="hb" id="th">◐</button>
+</header>
+<main id="m"></main>
+<nav id="nv"></nav>
+<script>
+var T={fr:{app:"Suivi d'études",home:"Accueil",subj:"Matières",plan:"Plan",pomo:"Minuteur",stat:"Stats",
+tasks:["Étude du cours","Exercices (TD)","Examens","Révision générale"],
+total:"Progression globale",left:"jours avant le prochain examen",noexam:"Aucun examen programmé",
+today:"À faire aujourd'hui",nothing:"Rien à faire aujourd'hui. Ajoutez des matières et des leçons.",
+addS:"Ajouter une matière",sname:"Nom de la matière",exam:"Date d'examen",add:"Ajouter",
+lname:"Nom de la leçon",addL:"Ajouter une leçon",empty:"Aucune matière pour le moment.",
+period:"Période de révision",from:"Du",to:"Au",pdesc:"Les tâches non terminées sont réparties automatiquement sur les jours de la période.",
+nop:"Choisissez une période pour générer le plan.",day:"Jour",start:"Démarrer",pause:"Pause",reset:"Réinitialiser",
+work:"Travail",brk:"Pause",sess:"sessions aujourd'hui",streak:"jours consécutifs",last7:"Tâches terminées (7 derniers jours)",
+exp:"Exporter",imp:"Importer",del:"Supprimer ?",data:"Sauvegarde",ok:"Importé",bad:"Fichier invalide",lessons:"leçons",tdone:"tâches",pleft:"jours restants dans la période",setp:"Définir la période",dprog:"Progression du jour",bysub:"Statistiques par matière"},
+ar:{app:"متابعة الدراسة",home:"الرئيسية",subj:"المواد",plan:"الخطة",pomo:"المؤقّت",stat:"إحصائيات",
+tasks:["دراسة الدرس","حل التمارين","حل الامتحانات","مراجعة عامة"],
+total:"التقدم الإجمالي",left:"يوماً حتى الامتحان القادم",noexam:"لا يوجد امتحان مُبرمج",
+today:"مهام اليوم",nothing:"لا مهام اليوم. أضف مواد ودروساً.",
+addS:"إضافة مادة",sname:"اسم المادة",exam:"تاريخ الامتحان",add:"إضافة",
+lname:"اسم الدرس",addL:"إضافة درس",empty:"لا توجد مواد بعد.",
+period:"فترة المراجعة",from:"من",to:"إلى",pdesc:"تُوزَّع المهام غير المكتملة تلقائياً على أيام الفترة.",
+nop:"اختر فترة لإنشاء الخطة.",day:"يوم",start:"ابدأ",pause:"إيقاف",reset:"إعادة",
+work:"عمل",brk:"استراحة",sess:"جلسات اليوم",streak:"أيام متتالية",last7:"المهام المنجزة (آخر 7 أيام)",
+exp:"تصدير",imp:"استيراد",del:"حذف؟",data:"نسخة احتياطية",ok:"تم الاستيراد",bad:"ملف غير صالح",lessons:"دروس",tdone:"مهام",pleft:"يوماً متبقياً في الفترة",setp:"تحديد الفترة",dprog:"تقدم اليوم",bysub:"إحصائيات كل مادة"}};
+var COL=["#6a2c91","#8e1b3f","#a23b8f","#b5446e","#4f3aa8","#7d2d5e"];
+var S,tab="home",open=null;
+function def(){return{lang:"fr",theme:"",subs:[],from:"",to:"",log:{},pomo:{}}}
+function load(){try{var r=localStorage.getItem("suivi_v1");S=r?JSON.parse(r):def()}catch(e){S=def()}
+ var d=def();for(var k in d)if(S[k]===undefined)S[k]=d[k]}
+function save(){try{localStorage.setItem("suivi_v1",JSON.stringify(S))}catch(e){}}
+function t(){return T[S.lang]}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function iso(d){var o=d.getTimezoneOffset();return new Date(d-o*60000).toISOString().slice(0,10)}
+function today(){return iso(new Date())}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function lp(l){return l.t.filter(Boolean).length/4}
+function sp(s){return s.ls.length?s.ls.reduce(function(a,l){return a+lp(l)},0)/s.ls.length:0}
+function gp(){var n=0,c=0;S.subs.forEach(function(s){s.ls.forEach(function(l){n++;c+=lp(l)})});return n?c/n:0}
+function pct(x){return Math.round(x*100)+"%"}
+function bar(x){return '<div class="bar"><i style="width:'+pct(x)+'"></i></div>'}
+function daysTo(d){return Math.ceil((new Date(d+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5)}
+function ui(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang=="ar"?"rtl":"ltr";
+ if(S.theme)document.documentElement.setAttribute("data-theme",S.theme);else document.documentElement.removeAttribute("data-theme");
+ document.getElementById("ttl").textContent=t().app;document.getElementById("lg").textContent=S.lang=="fr"?"العربية":"Français";
+ var tabs=[["home","⌂",t().home],["subj","▤",t().subj],["plan","▦",t().plan],["pomo","◷",t().pomo],["stat","▥",t().stat]];
+ document.getElementById("nv").innerHTML=tabs.map(function(x){return '<button class="'+(tab==x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("");
+ var v={home:home,subj:subj,plan:plan,pomo:pomo,stat:stat}[tab]();document.getElementById("m").innerHTML=v}
+function go(x){tab=x;ui()}
+function isDone(x){return !!x.l.t[x.i]}
+function taskList(){var a=[],td=today();S.subs.slice().sort(function(x,y){var p=x.exam||"9999",q=y.exam||"9999";return p<q?-1:p>q?1:0}).forEach(function(s){s.ls.forEach(function(l){for(var i=0;i<4;i++){var v=l.t[i];if(!v||(typeof v=="string"&&v>=td))a.push({s:s,l:l,i:i})}})});return a}
+function buildPlan(){if(!S.from||!S.to||S.to<S.from)return[];var a=taskList();if(!a.length)return[];
+ var st=S.from>today()?S.from:today();if(S.to<st)return[];
+ var n=Math.round((new Date(S.to+"T00:00:00")-new Date(st+"T00:00:00"))/864e5)+1,per=Math.ceil(a.length/n),out=[];
+ for(var i=0;i<n&&i*per<a.length;i++){var d=new Date(st+"T00:00:00");d.setDate(d.getDate()+i);out.push({date:iso(d),items:a.slice(i*per,(i+1)*per)})}return out}
+function todayItems(){var p=buildPlan().filter(function(d){return d.date==today()})[0];return p?p.items:[]}
+function titem(x){var d=isDone(x);return '<div class="task'+(d?' d':'')+'" style="display:flex;margin:6px 0" onclick="tk(\''+x.s.id+'\',\''+x.l.id+'\','+x.i+')"><span>'+(d?'✓':'○')+'</span><span class="dot" style="background:'+x.s.c+';border:1px solid #fff"></span><span><b>'+esc(x.s.name)+'</b> · '+esc(x.l.n)+'<br><span style="opacity:.85">'+t().tasks[x.i]+'</span></span></div>'}
+function home(){var ex=S.subs.filter(function(s){return s.exam&&daysTo(s.exam)>=0}).sort(function(a,b){return a.exam<b.exam?-1:1})[0];
+ var h='<div class="card hero"><div class="mut" style="color:#eadcf2">'+t().total+'</div><div class="big">'+pct(gp())+'</div>'+bar(gp());
+ if(S.to&&daysTo(S.to)>=0)h+='<p style="margin:10px 0 0"><b>'+(daysTo(S.to)+1)+'</b> '+t().pleft+'</p>';
+ h+='<p style="margin:6px 0 0">'+(ex?'<b>'+daysTo(ex.exam)+'</b> '+t().left+' ('+esc(ex.name)+')':t().noexam)+'</p></div>';
+ var ti=todayItems(),dn=ti.filter(isDone).length;
+ h+='<div class="card"><h2>'+t().today+'</h2>';
+ if(!S.from||!S.to){h+='<p class="mut">'+t().nop+'</p><button class="btn" onclick="go(\'plan\')">'+t().setp+'</button>'}
+ else if(!ti.length)h+='<p class="mut">'+t().nothing+'</p>';
+ else{h+='<div class="row" style="margin-bottom:6px"><b class="sp">'+t().dprog+'</b><span>'+dn+'/'+ti.length+'</span></div>'+bar(dn/ti.length)+'<div style="margin-top:8px">'+ti.map(titem).join("")+'</div>'}
+ h+='</div><div class="card"><h2>'+t().bysub+'</h2>';
+ if(!S.subs.length)h+='<p class="mut">'+t().empty+'</p>';
+ S.subs.forEach(function(s,k){h+='<div style="'+(k?'border-top:1px solid var(--line);padding-top:10px;':'')+'margin-bottom:10px"><div class="row"><span class="dot" style="background:'+s.c+'"></span><b class="sp">'+esc(s.name)+'</b><span>'+pct(sp(s))+'</span></div>'+bar(sp(s))+
+  '<div class="mut" style="margin-top:6px">'+t().tasks.map(function(n,i){var c=s.ls.filter(function(l){return l.t[i]}).length;return n+': '+c+'/'+s.ls.length}).join(' · ')+(s.exam?'<br>'+t().exam+': '+s.exam+' ('+daysTo(s.exam)+')':'')+'</div></div>'});
+ return h+'</div>'}
+function subj(){var h='<div class="card"><h2>'+t().addS+'</h2><div class="row"><input id="sn" placeholder="'+t().sname+'" class="sp"><input id="se" type="date" title="'+t().exam+'"><button class="btn" onclick="addS()">'+t().add+'</button></div></div>';
+ if(!S.subs.length)h+='<p class="mut">'+t().empty+'</p>';
+ S.subs.forEach(function(s){var o=open==s.id;
+  h+='<div class="card"><div class="row" onclick="tg(\''+s.id+'\')" style="cursor:pointer"><span class="dot" style="background:'+s.c+'"></span><b class="sp">'+esc(s.name)+'</b><span>'+pct(sp(s))+'</span></div>'+bar(sp(s))+
+  '<div class="mut" style="margin-top:6px">'+s.ls.length+' '+t().lessons+(s.exam?' · '+t().exam+': '+s.exam+' ('+daysTo(s.exam)+')':'')+'</div>';
+  if(o){h+='<div class="row" style="margin:10px 0"><input id="ln" placeholder="'+t().lname+'" class="sp"><button class="btn" onclick="addL(\''+s.id+'\')">'+t().addL+'</button></div>';
+   s.ls.forEach(function(l){h+='<div class="lesson"><div class="row"><b class="sp">'+esc(l.n)+'</b><span class="mut">'+pct(lp(l))+'</span><button class="x" onclick="dl(\''+s.id+'\',\''+l.id+'\')">✕</button></div><div class="row">'+
+    t().tasks.map(function(n,i){return '<span class="task'+(l.t[i]?' d':'')+'" onclick="tk(\''+s.id+'\',\''+l.id+'\','+i+')">'+(l.t[i]?'✓ ':'')+n+'</span>'}).join("")+'</div></div>'});
+   h+='<div style="margin-top:10px"><button class="btn o" onclick="ds(\''+s.id+'\')">'+t().del.replace(" ?","")+' '+esc(s.name)+'</button></div>'}
+  h+='</div>'});return h}
+function plan(){var h='<div class="card"><h2>'+t().period+'</h2><div class="row"><label>'+t().from+' <input type="date" id="pf" value="'+S.from+'" onchange="sper()"></label><label>'+t().to+' <input type="date" id="pt" value="'+S.to+'" onchange="sper()"></label></div><p class="mut">'+t().pdesc+'</p></div>';
+ var pl=buildPlan();if(!pl.length)return h+'<p class="mut">'+t().nop+'</p>';
+ pl.forEach(function(d){var dn=d.items.filter(isDone).length;h+='<div class="card"><div class="row"><b class="sp">'+d.date+(d.date==today()?' ★':'')+'</b><span class="mut">'+dn+'/'+d.items.length+'</span></div>'+d.items.map(titem).join("")+'</div>'});return h}
+var tm={left:1500,mode:"work",run:null};
+function pomo(){var m=Math.floor(tm.left/60),s=tm.left%60;
+ return '<div class="card"><div class="mut" style="text-align:center">'+(tm.mode=="work"?t().work:t().brk)+'</div><div class="timer" id="tmv">'+(m<10?"0":"")+m+':'+(s<10?"0":"")+s+'</div><div class="row" style="justify-content:center"><button class="btn" onclick="tgt()">'+(tm.run?t().pause:t().start)+'</button><button class="btn o" onclick="rst()">'+t().reset+'</button></div><p class="mut" style="text-align:center">25 / 5 · '+(S.pomo[today()]||0)+' '+t().sess+'</p></div>'}
+function tgt(){if(tm.run){clearInterval(tm.run);tm.run=null}else{tm.run=setInterval(tick,1000)}ui()}
+function rst(){clearInterval(tm.run);tm.run=null;tm.mode="work";tm.left=1500;ui()}
+function tick(){tm.left--;if(tm.left<=0){if(tm.mode=="work"){S.pomo[today()]=(S.pomo[today()]||0)+1;save();tm.mode="brk";tm.left=300}else{tm.mode="work";tm.left=1500}
+ try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}if(tab=="pomo")ui();return}
+ var e=document.getElementById("tmv");if(e){var m=Math.floor(tm.left/60),s=tm.left%60;e.textContent=(m<10?"0":"")+m+":"+(s<10?"0":"")+s}}
+function stat(){var days=[],mx=1,h="";
+ for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var k=iso(d),v=S.log[k]||0;mx=Math.max(mx,v);days.push([k,v])}
+ var st=0;for(var j=0;j<400;j++){var d2=new Date();d2.setDate(d2.getDate()-j);if(S.log[iso(d2)]>0)st++;else if(j>0)break;else if(j==0)continue}
+ h+='<div class="card"><div class="row"><div class="big sp">'+st+'</div><div class="mut">'+t().streak+'</div></div></div>';
+ h+='<div class="card"><h2>'+t().last7+'</h2><div class="chart">'+days.map(function(x){return '<div style="height:'+Math.max(3,x[1]/mx*100)+'%" title="'+x[0]+': '+x[1]+'"></div>'}).join("")+'</div><div class="row mut" style="justify-content:space-between;margin-top:4px">'+days.map(function(x){return '<span>'+x[1]+'</span>'}).join("")+'</div></div>';
+ S.subs.forEach(function(s){h+='<div class="card"><div class="row"><span class="dot" style="background:'+s.c+'"></span><b class="sp">'+esc(s.name)+'</b><span>'+pct(sp(s))+'</span></div>'+bar(sp(s))+'</div>'});
+ h+='<div class="card"><h2>'+t().data+'</h2><div class="row"><button class="btn" onclick="ex()">'+t().exp+'</button><button class="btn o" onclick="document.getElementById(\'fi\').click()">'+t().imp+'</button><input type="file" id="fi" class="hide" accept=".json" onchange="im(this)"></div></div>';return h}
+function tg(i){open=open==i?null:i;ui()}
+function addS(){var n=document.getElementById("sn").value.trim();if(!n)return;S.subs.push({id:id(),name:n,exam:document.getElementById("se").value,c:COL[S.subs.length%COL.length],ls:[]});open=S.subs[S.subs.length-1].id;save();ui()}
+function find(i){return S.subs.filter(function(s){return s.id==i})[0]}
+function addL(i){var n=document.getElementById("ln").value.trim();if(!n)return;find(i).ls.push({id:id(),n:n,t:[0,0,0,0]});save();ui()}
+function dl(si,li){var s=find(si);s.ls=s.ls.filter(function(l){return l.id!=li});save();ui()}
+function ds(i){if(!confirm(t().del))return;S.subs=S.subs.filter(function(s){return s.id!=i});save();ui()}
+function tk(si,li,i){var l=find(si).ls.filter(function(l){return l.id==li})[0],k=today();if(l.t[i]){var d=l.t[i];if(typeof d=="string")S.log[d]=Math.max(0,(S.log[d]||0)-1);l.t[i]=0}else{l.t[i]=k;S.log[k]=(S.log[k]||0)+1}save();ui()}
+function sper(){S.from=document.getElementById("pf").value;S.to=document.getElementById("pt").value;save();ui()}
+function ex(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="suivi-etudes-"+today()+".json";a.click()}
+function im(f){var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.subs)throw 0;S=o;save();ui();alert(t().ok)}catch(e){alert(t().bad)}};r.readAsText(f.files[0])}
+document.getElementById("lg").onclick=function(){S.lang=S.lang=="fr"?"ar":"fr";save();ui()};
+document.getElementById("th").onclick=function(){var dk=S.theme?S.theme=="dark":matchMedia("(prefers-color-scheme: dark)").matches;S.theme=dk?"light":"dark";save();ui()};
+load();ui();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
